@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d12">
+  <meta name="color-scheme" content="dark">
+  <title>ВЕЛОПРОТОКОЛ — Калькулятор тиску в шинах</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --card: #121721;
+      --border: #1f2a3c;
+      --cyan: #00e5ff;
+      --lime: #d4ff00;
+      --text: #e8eef7;
+      --muted: #8b9bb0;
+      --warn: #ffb020;
+      --danger-bg: #2a1c0c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 480px at 10% -10%, rgba(0, 229, 255, 0.08), transparent 55%),
+        radial-gradient(900px 420px at 110% 0%, rgba(212, 255, 0, 0.05), transparent 50%),
+        var(--bg);
+    }
+    .wrap {
+      width: min(560px, 100%);
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+    }
+    header { margin-bottom: 14px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.08);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 10px 0 6px;
+      font-size: 26px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 10px;
+    }
+    .wheel {
+      background: linear-gradient(180deg, #161d2a, var(--card));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 12px 14px;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .wheel::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+    }
+    .wheel.rear::before {
+      background: var(--lime);
+      box-shadow: 0 0 12px rgba(212, 255, 0, 0.55);
+    }
+    .wheel .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .wheel .bar {
+      margin-top: 6px;
+      font-size: 32px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--cyan);
+    }
+    .wheel.rear .bar { color: var(--lime); }
+    .wheel .bar small {
+      font-size: 14px;
+      font-weight: 650;
+      margin-left: 4px;
+      color: inherit;
+      opacity: 0.85;
+    }
+    .wheel .psi {
+      margin-top: 6px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 650;
+    }
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    .chip strong {
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .warn {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid rgba(255, 176, 32, 0.55);
+      color: #ffd89a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+    .warn.show { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .lbl {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+      color: #d5deea;
+    }
+    .pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .pill, .step, select, input[type="number"] {
+      appearance: none;
+      -webkit-appearance: none;
+      font: inherit;
+      color: var(--text);
+    }
+    .pill {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d121a;
+      padding: 8px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill[aria-pressed="true"] {
+      border-color: var(--cyan);
+      color: #041016;
+      background: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.25);
+    }
+    .weights {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+      gap: 6px;
+      align-items: center;
+    }
+    .step {
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d121a;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--cyan);
+    }
+    input[type="number"], select {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d121a;
+      padding: 8px 10px;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"] { text-align: center; }
+    select {
+      background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%), linear-gradient(135deg, var(--cyan) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 32px;
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+      cursor: pointer;
+    }
+    .toggle span { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .switch {
+      flex: 0 0 auto;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d121a;
+      position: relative;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #8b9bb0;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .toggle[aria-pressed="true"] .switch {
+      background: rgba(212, 255, 0, 0.18);
+      border-color: var(--lime);
+    }
+    .toggle[aria-pressed="true"] .switch::after {
+      transform: translateX(20px);
+      background: var(--lime);
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: right;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 650; font-size: 11px; }
+    tr.current td {
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--cyan);
+      font-weight: 750;
+    }
+    .note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    footer { margin-top: 8px; text-align: center; }
+    footer a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    @media (max-width: 360px) {
+      h1 { font-size: 22px; }
+      .wheel .bar { font-size: 28px; }
+      .wrap { padding-left: 10px; padding-right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="badge">ВЕЛОПРОТОКОЛ</div>
+      <h1>Калькулятор тиску в шинах</h1>
+      <p class="sub">Підбери стартовий тиск для шосе, гревелу чи МТБ за вагою, шириною шини, системою та покриттям.</p>
+    </header>
+
+    <section class="results" aria-live="polite">
+      <article class="wheel">
+        <div class="label">Переднє</div>
+        <div class="bar"><span id="frontBar">—</span><small>bar</small></div>
+        <div class="psi"><span id="frontPsi">—</span> PSI</div>
+      </article>
+      <article class="wheel rear">
+        <div class="label">Заднє</div>
+        <div class="bar"><span id="rearBar">—</span><small>bar</small></div>
+        <div class="psi"><span id="rearPsi">—</span> PSI</div>
+      </article>
+    </section>
+
+    <div class="chips">
+      <div class="chip"><span>Розподіл ваги</span><strong id="split">—</strong></div>
+      <div class="chip"><span>Коридор під себе</span><strong>±0.2 bar</strong></div>
+    </div>
+
+    <div class="warn" id="hooklessWarn" role="status">
+      Обмеження Hookless: тиск зрізано до 5.0 bar / 72.5 PSI. Вище на таких ободах качати не можна.
+    </div>
+
+    <section class="card">
+      <div class="field">
+        <span class="lbl">Тип велосипеда</span>
+        <div class="pills" id="bikePills" role="group" aria-label="Тип велосипеда">
+          <button type="button" class="pill" data-bike="road" aria-pressed="true">Шосе</button>
+          <button type="button" class="pill" data-bike="gravel" aria-pressed="false">Гревел</button>
+          <button type="button" class="pill" data-bike="mtb" aria-pressed="false">МТБ</button>
+        </div>
+      </div>
+
+      <div class="field weights">
+        <div>
+          <label class="lbl" for="rider">Вага райдера (кг)</label>
+          <div class="stepper">
+            <button type="button" class="step" id="riderMinus" aria-label="Зменшити вагу райдера">−</button>
+            <input id="rider" type="number" inputmode="decimal" min="30" max="180" step="1" value="80">
+            <button type="button" class="step" id="riderPlus" aria-label="Збільшити вагу райдера">+</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="bike">Вага велосипеда + вода/екіп (кг)</label>
+          <div class="stepper">
+            <button type="button" class="step" id="bikeMinus" aria-label="Зменшити вагу велосипеда">−</button>
+            <input id="bike" type="number" inputmode="decimal" min="4" max="40" step="0.5" value="9">
+            <button type="button" class="step" id="bikePlus" aria-label="Збільшити вагу велосипеда">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="width">Реальна ширина шини</label>
+        <select id="width"></select>
+      </div>
+
+      <div class="field">
+        <span class="lbl">Тип системи</span>
+        <div class="pills" id="setupPills" role="group" aria-label="Тип системи">
+          <button type="button" class="pill" data-setup="tubeless" aria-pressed="true">Безкамерка</button>
+          <button type="button" class="pill" data-setup="tpu" aria-pressed="false">TPU / латекс</button>
+          <button type="button" class="pill" data-setup="tube" aria-pressed="false">Бутилова камера</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="surface">Покриття</label>
+        <select id="surface">
+          <option value="1.04">Ідеальний гладкий асфальт</option>
+          <option value="1.00" selected>Звичайний асфальт</option>
+          <option value="0.92">Поганий асфальт / бруківка</option>
+          <option value="0.90">Укатаний гравій / сухий ґрунт</option>
+          <option value="0.84">Пухкий гравій / коріння / пісок</option>
+          <option value="0.91">Мокре покриття (дощ)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <button type="button" class="toggle" id="hookless" aria-pressed="false">
+          <span>Ободи Hookless (макс. 5.0 bar / 72.5 PSI)</span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Порівняння за шириною шини</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ширина</th>
+              <th>Перед, bar</th>
+              <th>Перед, PSI</th>
+              <th>Зад, bar</th>
+              <th>Зад, PSI</th>
+            </tr>
+          </thead>
+          <tbody id="cmp"></tbody>
+        </table>
+      </div>
+      <p class="note">Це стартова точка. Підлаштуй тиск у коридорі ±0.2 bar під своє відчуття, покриття і стиль їзди.</p>
+    </section>
+
+    <footer>
+      <a href="https://t.me/veloprotocol_ua" target="_blank" rel="noopener">🇺🇦 ВЕЛОПРОТОКОЛ у Telegram</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+          if (typeof tg.ready === "function") tg.ready();
+          if (typeof tg.expand === "function") tg.expand();
+          if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#0a0d12");
+          if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#0a0d12");
+        }
+      } catch (e) {}
+
+      var WIDTHS = {
+        road: [
+          { mm: 25, label: "25 мм" },
+          { mm: 28, label: "28 мм" },
+          { mm: 30, label: "30 мм" },
+          { mm: 32, label: "32 мм" },
+          { mm: 34, label: "34 мм" }
+        ],
+        gravel: [
+          { mm: 35, label: "35 мм" },
+          { mm: 38, label: "38 мм" },
+          { mm: 40, label: "40 мм" },
+          { mm: 42, label: "42 мм" },
+          { mm: 45, label: "45 мм" },
+          { mm: 50, label: "50 мм" }
+        ],
+        mtb: [
+          { mm: 52, label: '2.0" (52 мм)' },
+          { mm: 55, label: '2.2" (55 мм)' },
+          { mm: 58, label: '2.3" (58 мм)' },
+          { mm: 61, label: '2.4" (61 мм)' },
+          { mm: 64, label: '2.5" (64 мм)' }
+        ]
+      };
+      var DEFAULT_WIDTH = { road: 28, gravel: 40, mtb: 58 };
+      var BIKE = {
+        road: { front: 0.45, rear: 0.55, min: 3.2, max: 8.0 },
+        gravel: { front: 0.44, rear: 0.56, min: 1.8, max: 4.8 },
+        mtb: { front: 0.43, rear: 0.57, min: 1.25, max: 3.2 }
+      };
+      var SETUP = { tubeless: 1.00, tpu: 1.04, tube: 1.08 };
+
+      var state = {
+        bike: "road",
+        width: 28,
+        setup: "tubeless",
+        hookless: false
+      };
+
+      var riderEl = document.getElementById("rider");
+      var bikeEl = document.getElementById("bike");
+      var widthEl = document.getElementById("width");
+      var surfaceEl = document.getElementById("surface");
+
+      function num(el, fallback) {
+        var v = parseFloat(String(el.value).replace(",", "."));
+        return isFinite(v) ? v : fallback;
+      }
+
+      function clampWeight(v, min, max) {
+        return Math.min(max, Math.max(min, v));
+      }
+
+      function pressure(widthMm, frontLoad, rearLoad, setupMult, surfaceMult) {
+        var spec = BIKE[state.bike];
+        var rawFront = 4.95 * (frontLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
+        var rawRear = 4.95 * (rearLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
+        var cap = state.hookless ? Math.min(spec.max, 5.0) : spec.max;
+        var cappedFront = Math.min(rawFront, cap);
+        var cappedRear = Math.min(rawRear, cap);
+        var front = Math.max(spec.min, cappedFront);
+        var rear = Math.max(spec.min, cappedRear);
+        var hooklessHit = state.hookless && (Math.min(rawFront, spec.max) > 5.0 || Math.min(rawRear, spec.max) > 5.0);
+        return { front: front, rear: rear, hooklessHit: hooklessHit };
+      }
+
+      function fmtBar(v) { return v.toFixed(1); }
+      function fmtPsi(v) { return String(Math.round(v * 14.5038)); }
+      function fmtKg(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+      function fillWidths() {
+        var list = WIDTHS[state.bike];
+        widthEl.innerHTML = "";
+        list.forEach(function (w) {
+          var opt = document.createElement("option");
+          opt.value = String(w.mm);
+          opt.textContent = w.label;
+          if (w.mm === state.width) opt.selected = true;
+          widthEl.appendChild(opt);
+        });
+      }
+
+      function setPressed(groupId, attr, value) {
+        var buttons = document.querySelectorAll("#" + groupId + " .pill");
+        buttons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute(attr) === value ? "true" : "false");
+        });
+      }
+
+      function render() {
+        var rider = clampWeight(num(riderEl, 80), 30, 180);
+        var bikeW = clampWeight(num(bikeEl, 9), 4, 40);
+        var total = rider + bikeW;
+        var spec = BIKE[state.bike];
+        var frontLoad = total * spec.front;
+        var rearLoad = total * spec.rear;
+        var setupMult = SETUP[state.setup];
+        var surfaceMult = parseFloat(surfaceEl.value);
+        var res = pressure(state.width, frontLoad, rearLoad, setupMult, surfaceMult);
+
+        document.getElementById("frontBar").textContent = fmtBar(res.front);
+        document.getElementById("rearBar").textContent = fmtBar(res.rear);
+        document.getElementById("frontPsi").textContent = fmtPsi(res.front);
+        document.getElementById("rearPsi").textContent = fmtPsi(res.rear);
+        document.getElementById("split").textContent = fmtKg(frontLoad) + " / " + fmtKg(rearLoad) + " кг";
+        document.getElementById("hooklessWarn").classList.toggle("show", res.hooklessHit);
+
+        var body = document.getElementById("cmp");
+        body.innerHTML = "";
+        WIDTHS[state.bike].forEach(function (w) {
+          var row = pressure(w.mm, frontLoad, rearLoad, setupMult, surfaceMult);
+          var tr = document.createElement("tr");
+          if (w.mm === state.width) tr.className = "current";
+          tr.innerHTML =
+            "<td>" + w.label + "</td>" +
+            "<td>" + fmtBar(row.front) + "</td>" +
+            "<td>" + fmtPsi(row.front) + "</td>" +
+            "<td>" + fmtBar(row.rear) + "</td>" +
+            "<td>" + fmtPsi(row.rear) + "</td>";
+          body.appendChild(tr);
+        });
+      }
+
+      document.getElementById("bikePills").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-bike]");
+        if (!btn) return;
+        state.bike = btn.getAttribute("data-bike");
+        state.width = DEFAULT_WIDTH[state.bike];
+        setPressed("bikePills", "data-bike", state.bike);
+        fillWidths();
+        render();
+      });
+
+      document.getElementById("setupPills").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-setup]");
+        if (!btn) return;
+        state.setup = btn.getAttribute("data-setup");
+        setPressed("setupPills", "data-setup", state.setup);
+        render();
+      });
+
+      document.getElementById("hookless").addEventListener("click", function () {
+        state.hookless = !state.hookless;
+        this.setAttribute("aria-pressed", state.hookless ? "true" : "false");
+        render();
+      });
+
+      widthEl.addEventListener("change", function () {
+        state.width = parseFloat(widthEl.value);
+        render();
+      });
+      surfaceEl.addEventListener("change", render);
+      riderEl.addEventListener("input", render);
+      bikeEl.addEventListener("input", render);
+
+      function bump(el, delta, min, max) {
+        var v = num(el, parseFloat(el.defaultValue));
+        v = Math.round((v + delta) * 10) / 10;
+        el.value = String(clampWeight(v, min, max));
+        render();
+      }
+      document.getElementById("riderMinus").addEventListener("click", function () { bump(riderEl, -1, 30, 180); });
+      document.getElementById("riderPlus").addEventListener("click", function () { bump(riderEl, 1, 30, 180); });
+      document.getElementById("bikeMinus").addEventListener("click", function () { bump(bikeEl, -0.5, 4, 40); });
+      document.getElementById("bikePlus").addEventListener("click", function () { bump(bikeEl, 0.5, 4, 40); });
+
+      fillWidths();
+      render();
+    })();
+  </script>
+</body>
+</html>
