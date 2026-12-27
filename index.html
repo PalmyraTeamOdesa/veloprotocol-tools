@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0d12">
   <meta name="color-scheme" content="dark">
-  <title>ВЕЛОПРОТОКОЛ — Калькулятор тиску в шинах</title>
+  <title>ВЕЛОПРОТОКОЛ — Інструменти</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -39,9 +39,9 @@
     .wrap {
       width: min(560px, 100%);
       margin: 0 auto;
-      padding: 16px 14px 28px;
+      padding: 14px 14px 28px;
     }
-    header { margin-bottom: 14px; }
+    header { margin-bottom: 8px; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -56,7 +56,7 @@
       font-weight: 700;
     }
     h1 {
-      margin: 10px 0 6px;
+      margin: 8px 0 4px;
       font-size: 26px;
       line-height: 1.15;
       letter-spacing: -0.02em;
@@ -67,12 +67,58 @@
       font-size: 14px;
       line-height: 1.4;
     }
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+      margin: 10px 0 12px;
+      background: rgba(18, 23, 33, 0.94);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .tab {
+      appearance: none;
+      -webkit-appearance: none;
+      font: inherit;
+      min-width: 0;
+      min-height: 40px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab[aria-selected="true"] {
+      color: #041016;
+      background: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.3);
+    }
+    .panel[hidden] { display: none; }
+    .panel-head { margin: 2px 0 4px; }
+    .panel-head h2.title {
+      margin: 0 0 4px;
+      font-size: 19px;
+      letter-spacing: -0.01em;
+    }
     .results {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin: 14px 0 10px;
+      margin: 12px 0 10px;
     }
+    .results.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .wheel {
       background: linear-gradient(180deg, #161d2a, var(--card));
       border: 1px solid var(--border);
@@ -90,7 +136,7 @@
       background: var(--cyan);
       box-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
     }
-    .wheel.rear::before {
+    .wheel.rear::before, .wheel.lime::before {
       background: var(--lime);
       box-shadow: 0 0 12px rgba(212, 255, 0, 0.55);
     }
@@ -100,6 +146,7 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      overflow-wrap: anywhere;
     }
     .wheel .bar {
       margin-top: 6px;
@@ -110,7 +157,7 @@
       line-height: 1;
       color: var(--cyan);
     }
-    .wheel.rear .bar { color: var(--lime); }
+    .wheel.rear .bar, .wheel.lime .bar { color: var(--lime); }
     .wheel .bar small {
       font-size: 14px;
       font-weight: 650;
@@ -124,7 +171,14 @@
       font-variant-numeric: tabular-nums;
       font-size: 15px;
       font-weight: 650;
+      line-height: 1.3;
     }
+    .wheel .psi.muted2 { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .results.three .wheel { padding: 10px 8px 12px 11px; }
+    .results.three .wheel .label { font-size: 10px; letter-spacing: 0.04em; }
+    .results.three .wheel .bar { font-size: 24px; }
+    .results.three .wheel .bar small { font-size: 11px; margin-left: 2px; }
+    .results.three .wheel .psi { font-size: 12px; }
     .chips {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -177,11 +231,13 @@
       margin-bottom: 7px;
       color: #d5deea;
     }
+    .lbl .val { color: var(--cyan); font-variant-numeric: tabular-nums; float: right; }
     .pills {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
+    .pills.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pill, .step, select, input[type="number"] {
       appearance: none;
       -webkit-appearance: none;
@@ -197,6 +253,8 @@
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      min-width: 0;
+      line-height: 1.2;
     }
     .pill[aria-pressed="true"] {
       border-color: var(--cyan);
@@ -234,6 +292,7 @@
       padding: 8px 10px;
       font-size: 16px;
       font-variant-numeric: tabular-nums;
+      min-width: 0;
     }
     input[type="number"] { text-align: center; }
     select {
@@ -243,6 +302,31 @@
       background-repeat: no-repeat;
       padding-right: 32px;
     }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      margin: 8px 0 0;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--lime));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      margin-top: -9px;
+      border-radius: 50%;
+      background: #0a0d12;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+    }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--lime)); }
+    input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #0a0d12; border: 3px solid var(--cyan); }
     .toggle {
       display: flex;
       align-items: center;
@@ -285,7 +369,7 @@
       font-size: 14px;
       letter-spacing: 0.02em;
     }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -305,6 +389,42 @@
       color: var(--cyan);
       font-weight: 750;
     }
+    td.zone { text-align: left; white-space: normal; }
+    .zdot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .zname { font-weight: 700; }
+    .zpct { display: block; color: var(--muted); font-size: 11px; margin-left: 15px; font-weight: 600; }
+    td small.r { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .tip {
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 255, 0, 0.35);
+      background: rgba(212, 255, 0, 0.06);
+      color: #e6f7b8;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .check { list-style: none; margin: 0; padding: 0; }
+    .check li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .check li:last-child { border-bottom: 0; }
+    .check .ico { flex: 0 0 auto; font-size: 18px; line-height: 1.2; }
+    .check strong { font-variant-numeric: tabular-nums; color: var(--cyan); }
     .note {
       margin: 8px 0 0;
       color: var(--muted);
@@ -318,10 +438,17 @@
       font-weight: 700;
       font-size: 14px;
     }
+    @media (max-width: 380px) {
+      .tab { font-size: 12px; }
+      th, td { padding: 7px 4px; }
+      table { font-size: 12px; }
+    }
     @media (max-width: 360px) {
       h1 { font-size: 22px; }
       .wheel .bar { font-size: 28px; }
+      .results.three .wheel .bar { font-size: 21px; }
       .wrap { padding-left: 10px; padding-right: 10px; }
+      .tab { font-size: 11.5px; }
     }
   </style>
 </head>
@@ -329,112 +456,365 @@
   <main class="wrap">
     <header>
       <div class="badge">ВЕЛОПРОТОКОЛ</div>
-      <h1>Калькулятор тиску в шинах</h1>
-      <p class="sub">Підбери стартовий тиск для шосе, гревелу чи МТБ за вагою, шириною шини, системою та покриттям.</p>
+      <h1>Інструменти</h1>
+      <p class="sub">Тиск у шинах, зони FTP і пульсу, передачі та харчування на заїзд — усе в одному місці.</p>
     </header>
 
-    <section class="results" aria-live="polite">
-      <article class="wheel">
-        <div class="label">Переднє</div>
-        <div class="bar"><span id="frontBar">—</span><small>bar</small></div>
-        <div class="psi"><span id="frontPsi">—</span> PSI</div>
-      </article>
-      <article class="wheel rear">
-        <div class="label">Заднє</div>
-        <div class="bar"><span id="rearBar">—</span><small>bar</small></div>
-        <div class="psi"><span id="rearPsi">—</span> PSI</div>
-      </article>
-    </section>
+    <nav class="tabs" role="tablist" aria-label="Інструменти">
+      <button type="button" class="tab" role="tab" id="tab-pressure" data-tab="pressure" aria-controls="panel-pressure" aria-selected="true">Тиск</button>
+      <button type="button" class="tab" role="tab" id="tab-zones" data-tab="zones" aria-controls="panel-zones" aria-selected="false">Зони</button>
+      <button type="button" class="tab" role="tab" id="tab-gears" data-tab="gears" aria-controls="panel-gears" aria-selected="false">Передачі</button>
+      <button type="button" class="tab" role="tab" id="tab-fuel" data-tab="fuel" aria-controls="panel-fuel" aria-selected="false">Харчування</button>
+    </nav>
 
-    <div class="chips">
-      <div class="chip"><span>Розподіл ваги</span><strong id="split">—</strong></div>
-      <div class="chip"><span>Коридор під себе</span><strong>±0.2 bar</strong></div>
-    </div>
-
-    <div class="warn" id="hooklessWarn" role="status">
-      Обмеження Hookless: тиск зрізано до 5.0 bar / 72.5 PSI. Вище на таких ободах качати не можна.
-    </div>
-
-    <section class="card">
-      <div class="field">
-        <span class="lbl">Тип велосипеда</span>
-        <div class="pills" id="bikePills" role="group" aria-label="Тип велосипеда">
-          <button type="button" class="pill" data-bike="road" aria-pressed="true">Шосе</button>
-          <button type="button" class="pill" data-bike="gravel" aria-pressed="false">Гревел</button>
-          <button type="button" class="pill" data-bike="mtb" aria-pressed="false">МТБ</button>
-        </div>
+    <!-- ===================== ТИСК ===================== -->
+    <section class="panel" id="panel-pressure" role="tabpanel" aria-labelledby="tab-pressure">
+      <div class="panel-head">
+        <h2 class="title">Калькулятор тиску в шинах</h2>
+        <p class="sub">Підбери стартовий тиск для шосе, гревелу чи МТБ за вагою, шириною шини, системою та покриттям.</p>
       </div>
 
-      <div class="field weights">
-        <div>
-          <label class="lbl" for="rider">Вага райдера (кг)</label>
-          <div class="stepper">
-            <button type="button" class="step" id="riderMinus" aria-label="Зменшити вагу райдера">−</button>
-            <input id="rider" type="number" inputmode="decimal" min="30" max="180" step="1" value="80">
-            <button type="button" class="step" id="riderPlus" aria-label="Збільшити вагу райдера">+</button>
+      <section class="results" aria-live="polite">
+        <article class="wheel">
+          <div class="label">Переднє</div>
+          <div class="bar"><span id="frontBar">—</span><small>bar</small></div>
+          <div class="psi"><span id="frontPsi">—</span> PSI</div>
+        </article>
+        <article class="wheel rear">
+          <div class="label">Заднє</div>
+          <div class="bar"><span id="rearBar">—</span><small>bar</small></div>
+          <div class="psi"><span id="rearPsi">—</span> PSI</div>
+        </article>
+      </section>
+
+      <div class="chips">
+        <div class="chip"><span>Розподіл ваги</span><strong id="split">—</strong></div>
+        <div class="chip"><span>Коридор під себе</span><strong>±0.2 bar</strong></div>
+      </div>
+
+      <div class="warn" id="hooklessWarn" role="status">
+        Обмеження Hookless: тиск зрізано до 5.0 bar / 72.5 PSI. Вище на таких ободах качати не можна.
+      </div>
+
+      <section class="card">
+        <div class="field">
+          <span class="lbl">Тип велосипеда</span>
+          <div class="pills" id="bikePills" role="group" aria-label="Тип велосипеда">
+            <button type="button" class="pill" data-bike="road" aria-pressed="true">Шосе</button>
+            <button type="button" class="pill" data-bike="gravel" aria-pressed="false">Гревел</button>
+            <button type="button" class="pill" data-bike="mtb" aria-pressed="false">МТБ</button>
           </div>
         </div>
-        <div>
-          <label class="lbl" for="bike">Вага велосипеда + вода/екіп (кг)</label>
-          <div class="stepper">
-            <button type="button" class="step" id="bikeMinus" aria-label="Зменшити вагу велосипеда">−</button>
-            <input id="bike" type="number" inputmode="decimal" min="4" max="40" step="0.5" value="9">
-            <button type="button" class="step" id="bikePlus" aria-label="Збільшити вагу велосипеда">+</button>
+
+        <div class="field weights">
+          <div>
+            <label class="lbl" for="rider">Вага райдера (кг)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="riderMinus" aria-label="Зменшити вагу райдера">−</button>
+              <input id="rider" type="number" inputmode="decimal" min="30" max="180" step="1" value="80">
+              <button type="button" class="step" id="riderPlus" aria-label="Збільшити вагу райдера">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="lbl" for="bike">Вага велосипеда + вода/екіп (кг)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="bikeMinus" aria-label="Зменшити вагу велосипеда">−</button>
+              <input id="bike" type="number" inputmode="decimal" min="4" max="40" step="0.5" value="9">
+              <button type="button" class="step" id="bikePlus" aria-label="Збільшити вагу велосипеда">+</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="field">
-        <label class="lbl" for="width">Реальна ширина шини</label>
-        <select id="width"></select>
-      </div>
-
-      <div class="field">
-        <span class="lbl">Тип системи</span>
-        <div class="pills" id="setupPills" role="group" aria-label="Тип системи">
-          <button type="button" class="pill" data-setup="tubeless" aria-pressed="true">Безкамерка</button>
-          <button type="button" class="pill" data-setup="tpu" aria-pressed="false">TPU / латекс</button>
-          <button type="button" class="pill" data-setup="tube" aria-pressed="false">Бутилова камера</button>
+        <div class="field">
+          <label class="lbl" for="width">Реальна ширина шини</label>
+          <select id="width"></select>
         </div>
-      </div>
 
-      <div class="field">
-        <label class="lbl" for="surface">Покриття</label>
-        <select id="surface">
-          <option value="1.04">Ідеальний гладкий асфальт</option>
-          <option value="1.00" selected>Звичайний асфальт</option>
-          <option value="0.92">Поганий асфальт / бруківка</option>
-          <option value="0.90">Укатаний гравій / сухий ґрунт</option>
-          <option value="0.84">Пухкий гравій / коріння / пісок</option>
-          <option value="0.91">Мокре покриття (дощ)</option>
-        </select>
-      </div>
+        <div class="field">
+          <span class="lbl">Тип системи</span>
+          <div class="pills" id="setupPills" role="group" aria-label="Тип системи">
+            <button type="button" class="pill" data-setup="tubeless" aria-pressed="true">Безкамерка</button>
+            <button type="button" class="pill" data-setup="tpu" aria-pressed="false">TPU / латекс</button>
+            <button type="button" class="pill" data-setup="tube" aria-pressed="false">Бутилова камера</button>
+          </div>
+        </div>
 
-      <div class="field">
-        <button type="button" class="toggle" id="hookless" aria-pressed="false">
-          <span>Ободи Hookless (макс. 5.0 bar / 72.5 PSI)</span>
-          <span class="switch" aria-hidden="true"></span>
-        </button>
-      </div>
+        <div class="field">
+          <label class="lbl" for="surface">Покриття</label>
+          <select id="surface">
+            <option value="1.04">Ідеальний гладкий асфальт</option>
+            <option value="1.00" selected>Звичайний асфальт</option>
+            <option value="0.92">Поганий асфальт / бруківка</option>
+            <option value="0.90">Укатаний гравій / сухий ґрунт</option>
+            <option value="0.84">Пухкий гравій / коріння / пісок</option>
+            <option value="0.91">Мокре покриття (дощ)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <button type="button" class="toggle" id="hookless" aria-pressed="false">
+            <span>Ободи Hookless (макс. 5.0 bar / 72.5 PSI)</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Порівняння за шириною шини</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ширина</th>
+                <th>Перед, bar</th>
+                <th>Перед, PSI</th>
+                <th>Зад, bar</th>
+                <th>Зад, PSI</th>
+              </tr>
+            </thead>
+            <tbody id="cmp"></tbody>
+          </table>
+        </div>
+        <p class="note">Це стартова точка. Підлаштуй тиск у коридорі ±0.2 bar під своє відчуття, покриття і стиль їзди.</p>
+      </section>
     </section>
 
-    <section class="card">
-      <h2>Порівняння за шириною шини</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Ширина</th>
-              <th>Перед, bar</th>
-              <th>Перед, PSI</th>
-              <th>Зад, bar</th>
-              <th>Зад, PSI</th>
-            </tr>
-          </thead>
-          <tbody id="cmp"></tbody>
-        </table>
+    <!-- ===================== ЗОНИ ===================== -->
+    <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" hidden>
+      <div class="panel-head">
+        <h2 class="title">Зони потужності FTP та пульсу</h2>
+        <p class="sub">Введи FTP і пороговий або максимальний пульс — отримай 7 зон потужності за Когганом і 5 зон пульсу.</p>
       </div>
-      <p class="note">Це стартова точка. Підлаштуй тиск у коридорі ±0.2 bar під своє відчуття, покриття і стиль їзди.</p>
+
+      <section class="results" aria-live="polite">
+        <article class="wheel">
+          <div class="label">FTP</div>
+          <div class="bar"><span id="zFtp">260</span><small>Вт</small></div>
+          <div class="psi"><span id="zWkg">3.25</span> Вт/кг</div>
+        </article>
+        <article class="wheel lime">
+          <div class="label" id="zHrLabel">Поріг пульсу</div>
+          <div class="bar"><span id="zHr">172</span><small>уд/хв</small></div>
+          <div class="psi" id="zHrSub">ПАНО (LTHR)</div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="field weights">
+          <div>
+            <label class="lbl" for="zFtpIn">FTP (Вт)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="zFtpMinus" aria-label="Зменшити FTP">−</button>
+              <input id="zFtpIn" type="number" inputmode="numeric" min="50" max="600" step="5" value="260">
+              <button type="button" class="step" id="zFtpPlus" aria-label="Збільшити FTP">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="lbl" for="zWeight">Вага (кг)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="zWeightMinus" aria-label="Зменшити вагу">−</button>
+              <input id="zWeight" type="number" inputmode="decimal" min="30" max="180" step="1" value="80">
+              <button type="button" class="step" id="zWeightPlus" aria-label="Збільшити вагу">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="lbl">Пульс</span>
+          <div class="pills two" id="hrModePills" role="group" aria-label="Метод зон пульсу">
+            <button type="button" class="pill" data-hrmode="lthr" aria-pressed="true">По ПАНО (LTHR)</button>
+            <button type="button" class="pill" data-hrmode="max" aria-pressed="false">По макс. пульсу (Max HR)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="zHrIn" id="zHrInLabel">ПАНО / LTHR (уд/хв)</label>
+          <div class="stepper">
+            <button type="button" class="step" id="zHrMinus" aria-label="Зменшити пульс">−</button>
+            <input id="zHrIn" type="number" inputmode="numeric" min="100" max="230" step="1" value="172">
+            <button type="button" class="step" id="zHrPlus" aria-label="Збільшити пульс">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>7 зон потужності (Ендрю Когган)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Зона</th><th>Вт</th><th>Вт/кг</th></tr>
+            </thead>
+            <tbody id="powerZones"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="hrZonesTitle">5 зон пульсу (за ПАНО, Джо Фріл)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Зона</th><th>% від порогу</th><th>уд/хв</th></tr>
+            </thead>
+            <tbody id="hrZones"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="tip">Z2 — фундамент 80% об'єму; не перетворюй легкі виїзди на «сіру зону» Z3.</p>
+    </section>
+
+    <!-- ===================== ПЕРЕДАЧІ ===================== -->
+    <section class="panel" id="panel-gears" role="tabpanel" aria-labelledby="tab-gears" hidden>
+      <div class="panel-head">
+        <h2 class="title">Калькулятор передач і каденсу</h2>
+        <p class="sub">Подивись, яку швидкість дає кожна передача на твоєму каденсі, і чи вистачить найлегшої для підйомів.</p>
+      </div>
+
+      <section class="results" aria-live="polite">
+        <article class="wheel">
+          <div class="label">Мінімальна передача</div>
+          <div class="bar" id="gMinRatio">—</div>
+          <div class="psi" id="gMinGear">—</div>
+          <div class="psi muted2" id="gMinSpeed">—</div>
+        </article>
+        <article class="wheel lime">
+          <div class="label">Максимальна передача</div>
+          <div class="bar" id="gMaxRatio">—</div>
+          <div class="psi" id="gMaxGear">—</div>
+          <div class="psi muted2" id="gMaxSpeed">—</div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="field">
+          <label class="lbl" for="gChain">Система (передні зірки)</label>
+          <select id="gChain">
+            <option value="52,36">52 / 36 (напівкомпакт)</option>
+            <option value="50,34" selected>50 / 34 (компакт)</option>
+            <option value="54,40">54 / 40 (про-тур)</option>
+            <option value="48,35">48 / 35 (SRAM 12s)</option>
+            <option value="46,30">46 / 30 (гревел 2x)</option>
+            <option value="40">40T (гревел 1x)</option>
+            <option value="42">42T (гревел 1x швидкий)</option>
+            <option value="32">32T (МТБ 1x)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="gCassette">Касета</label>
+          <select id="gCassette">
+            <option value="11-28">11–28</option>
+            <option value="11-30">11–30</option>
+            <option value="11-34" selected>11–34</option>
+            <option value="10-33">10–33</option>
+            <option value="10-36">10–36</option>
+            <option value="11-42">11–42</option>
+            <option value="10-52">10–52</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="gWheel">Ширина шини / колесо</label>
+          <select id="gWheel">
+            <option value="2136" selected>700×28c (2136 мм)</option>
+            <option value="2149">700×30c (2149 мм)</option>
+            <option value="2161">700×32c (2161 мм)</option>
+            <option value="2211">700×40c (2211 мм)</option>
+            <option value="2288">29×2.25" (2288 мм)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="gCad">Каденс (об/хв)<span class="val" id="gCadVal">90 об/хв</span></label>
+          <div class="stepper">
+            <button type="button" class="step" id="gCadMinus" aria-label="Зменшити каденс">−</button>
+            <input id="gCad" type="number" inputmode="numeric" min="60" max="120" step="1" value="90">
+            <button type="button" class="step" id="gCadPlus" aria-label="Збільшити каденс">+</button>
+          </div>
+          <input id="gCadRange" type="range" min="60" max="120" step="1" value="90" aria-label="Каденс, об/хв">
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="gTableTitle">Швидкість на кожній зірці касети</h2>
+        <div class="table-wrap">
+          <table>
+            <thead id="gHead"></thead>
+            <tbody id="gBody"></tbody>
+          </table>
+        </div>
+        <p class="note">Швидкість у км/год за обраного каденсу. Під числом — передатне число (передня зірка / задня).</p>
+      </section>
+
+      <p class="tip">Для крутих підйомів 10%+ шукай найлегшу передачу 1:1 або легше — це береже коліна й тримає каденс 75–85 об/хв.</p>
+    </section>
+
+    <!-- ===================== ХАРЧУВАННЯ ===================== -->
+    <section class="panel" id="panel-fuel" role="tabpanel" aria-labelledby="tab-fuel" hidden>
+      <div class="panel-head">
+        <h2 class="title">Калькулятор харчування на заїзд</h2>
+        <p class="sub">Скільки вуглеводів, води й натрію потрібно на годину та за весь заїзд — і що взяти з собою.</p>
+      </div>
+
+      <section class="results three" aria-live="polite">
+        <article class="wheel">
+          <div class="label">Вуглеводи</div>
+          <div class="bar"><span id="fCarbH">—</span><small>г/год</small></div>
+          <div class="psi">всього <span id="fCarbT">—</span> г</div>
+        </article>
+        <article class="wheel lime">
+          <div class="label">Вода</div>
+          <div class="bar"><span id="fWaterH">—</span><small>мл/год</small></div>
+          <div class="psi">всього <span id="fWaterT">—</span> л</div>
+          <div class="psi muted2"><span id="fBottles">—</span> фл. × 750 мл</div>
+        </article>
+        <article class="wheel">
+          <div class="label">Натрій</div>
+          <div class="bar"><span id="fSodH">—</span><small>мг/год</small></div>
+          <div class="psi">всього <span id="fSodT">—</span> мг</div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="field weights">
+          <div>
+            <label class="lbl" for="fDur">Тривалість заїзду (год)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="fDurMinus" aria-label="Зменшити тривалість">−</button>
+              <input id="fDur" type="number" inputmode="decimal" min="0.5" max="12" step="0.5" value="2.5">
+              <button type="button" class="step" id="fDurPlus" aria-label="Збільшити тривалість">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="lbl" for="fWeight">Вага райдера (кг)</label>
+            <div class="stepper">
+              <button type="button" class="step" id="fWeightMinus" aria-label="Зменшити вагу">−</button>
+              <input id="fWeight" type="number" inputmode="decimal" min="30" max="180" step="1" value="80">
+              <button type="button" class="step" id="fWeightPlus" aria-label="Збільшити вагу">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Інтенсивність</span>
+          <div class="pills" id="fIntPills" role="group" aria-label="Інтенсивність">
+            <button type="button" class="pill" data-int="easy" aria-pressed="true">Легка (Z2)</button>
+            <button type="button" class="pill" data-int="tempo" aria-pressed="false">Темпова (Z3)</button>
+            <button type="button" class="pill" data-int="race" aria-pressed="false">Гонка / інтервали (Z4+)</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Погода</span>
+          <div class="pills" id="fWxPills" role="group" aria-label="Погода">
+            <button type="button" class="pill" data-wx="cool" aria-pressed="false">Прохолодно (&lt;15°C)</button>
+            <button type="button" class="pill" data-wx="mild" aria-pressed="true">Помірно (15–25°C)</button>
+            <button type="button" class="pill" data-wx="hot" aria-pressed="false">Спека (&gt;25°C)</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Що взяти з собою</h2>
+        <ul class="check" id="fCheck"></ul>
+        <p class="note">Орієнтир за сучасними рекомендаціями спортивної науки (Jeukendrup, практика про-пелотону UCI). Тренуй кишечник до високих доз вуглеводів заздалегідь.</p>
+      </section>
     </section>
 
     <footer>
@@ -454,86 +834,44 @@
         }
       } catch (e) {}
 
-      var WIDTHS = {
-        road: [
-          { mm: 25, label: "25 мм" },
-          { mm: 28, label: "28 мм" },
-          { mm: 30, label: "30 мм" },
-          { mm: 32, label: "32 мм" },
-          { mm: 34, label: "34 мм" }
-        ],
-        gravel: [
-          { mm: 35, label: "35 мм" },
-          { mm: 38, label: "38 мм" },
-          { mm: 40, label: "40 мм" },
-          { mm: 42, label: "42 мм" },
-          { mm: 45, label: "45 мм" },
-          { mm: 50, label: "50 мм" }
-        ],
-        mtb: [
-          { mm: 52, label: '2.0" (52 мм)' },
-          { mm: 55, label: '2.2" (55 мм)' },
-          { mm: 58, label: '2.3" (58 мм)' },
-          { mm: 61, label: '2.4" (61 мм)' },
-          { mm: 64, label: '2.5" (64 мм)' }
-        ]
-      };
-      var DEFAULT_WIDTH = { road: 28, gravel: 40, mtb: 58 };
-      var BIKE = {
-        road: { front: 0.45, rear: 0.55, min: 3.2, max: 8.0 },
-        gravel: { front: 0.44, rear: 0.56, min: 1.8, max: 4.8 },
-        mtb: { front: 0.43, rear: 0.57, min: 1.25, max: 3.2 }
-      };
-      var SETUP = { tubeless: 1.00, tpu: 1.04, tube: 1.08 };
-
-      var state = {
-        bike: "road",
-        width: 28,
-        setup: "tubeless",
-        hookless: false
-      };
-
-      var riderEl = document.getElementById("rider");
-      var bikeEl = document.getElementById("bike");
-      var widthEl = document.getElementById("width");
-      var surfaceEl = document.getElementById("surface");
-
       function num(el, fallback) {
         var v = parseFloat(String(el.value).replace(",", "."));
         return isFinite(v) ? v : fallback;
       }
+      function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+      function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 
-      function clampWeight(v, min, max) {
-        return Math.min(max, Math.max(min, v));
-      }
-
-      function pressure(widthMm, frontLoad, rearLoad, setupMult, surfaceMult) {
-        var spec = BIKE[state.bike];
-        var rawFront = 4.95 * (frontLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
-        var rawRear = 4.95 * (rearLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
-        var cap = state.hookless ? Math.min(spec.max, 5.0) : spec.max;
-        var cappedFront = Math.min(rawFront, cap);
-        var cappedRear = Math.min(rawRear, cap);
-        var front = Math.max(spec.min, cappedFront);
-        var rear = Math.max(spec.min, cappedRear);
-        var hooklessHit = state.hookless && (Math.min(rawFront, spec.max) > 5.0 || Math.min(rawRear, spec.max) > 5.0);
-        return { front: front, rear: rear, hooklessHit: hooklessHit };
-      }
-
-      function fmtBar(v) { return v.toFixed(1); }
-      function fmtPsi(v) { return String(Math.round(v * 14.5038)); }
-      function fmtKg(v) { return (Math.round(v * 10) / 10).toFixed(1); }
-
-      function fillWidths() {
-        var list = WIDTHS[state.bike];
-        widthEl.innerHTML = "";
-        list.forEach(function (w) {
-          var opt = document.createElement("option");
-          opt.value = String(w.mm);
-          opt.textContent = w.label;
-          if (w.mm === state.width) opt.selected = true;
-          widthEl.appendChild(opt);
+      /* ---------- Tabs + hash deep-linking ---------- */
+      var TABS = ["pressure", "zones", "gears", "fuel"];
+      function showTab(name, updateHash) {
+        if (TABS.indexOf(name) < 0) name = "pressure";
+        TABS.forEach(function (t) {
+          var on = t === name;
+          document.getElementById("tab-" + t).setAttribute("aria-selected", on ? "true" : "false");
+          document.getElementById("panel-" + t).hidden = !on;
         });
+        if (updateHash && location.hash !== "#" + name) {
+          try { history.replaceState(null, "", "#" + name); } catch (e) { location.hash = name; }
+        }
+      }
+      function tabFromHash() { return (location.hash || "").replace(/^#/, "").toLowerCase(); }
+      document.querySelector(".tabs").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-tab]");
+        if (!btn) return;
+        showTab(btn.getAttribute("data-tab"), true);
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e2) { window.scrollTo(0, 0); }
+      });
+      window.addEventListener("hashchange", function () { showTab(tabFromHash(), false); });
+      showTab(tabFromHash(), false);
+
+      /* ---------- Shared rider weight (synced across tabs) ---------- */
+      var weightInputs = ["rider", "zWeight", "fWeight"].map(function (id) { return document.getElementById(id); });
+      var onWeightChange = [];
+      function syncWeight(src) {
+        var v = clamp(num(src, 80), 30, 180);
+        weightInputs.forEach(function (el) { if (el !== src) el.value = String(v); });
+        onWeightChange.forEach(function (fn) { fn(); });
       }
 
       function setPressed(groupId, attr, value) {
@@ -542,86 +880,434 @@
           btn.setAttribute("aria-pressed", btn.getAttribute(attr) === value ? "true" : "false");
         });
       }
-
-      function render() {
-        var rider = clampWeight(num(riderEl, 80), 30, 180);
-        var bikeW = clampWeight(num(bikeEl, 9), 4, 40);
-        var total = rider + bikeW;
-        var spec = BIKE[state.bike];
-        var frontLoad = total * spec.front;
-        var rearLoad = total * spec.rear;
-        var setupMult = SETUP[state.setup];
-        var surfaceMult = parseFloat(surfaceEl.value);
-        var res = pressure(state.width, frontLoad, rearLoad, setupMult, surfaceMult);
-
-        document.getElementById("frontBar").textContent = fmtBar(res.front);
-        document.getElementById("rearBar").textContent = fmtBar(res.rear);
-        document.getElementById("frontPsi").textContent = fmtPsi(res.front);
-        document.getElementById("rearPsi").textContent = fmtPsi(res.rear);
-        document.getElementById("split").textContent = fmtKg(frontLoad) + " / " + fmtKg(rearLoad) + " кг";
-        document.getElementById("hooklessWarn").classList.toggle("show", res.hooklessHit);
-
-        var body = document.getElementById("cmp");
-        body.innerHTML = "";
-        WIDTHS[state.bike].forEach(function (w) {
-          var row = pressure(w.mm, frontLoad, rearLoad, setupMult, surfaceMult);
-          var tr = document.createElement("tr");
-          if (w.mm === state.width) tr.className = "current";
-          tr.innerHTML =
-            "<td>" + w.label + "</td>" +
-            "<td>" + fmtBar(row.front) + "</td>" +
-            "<td>" + fmtPsi(row.front) + "</td>" +
-            "<td>" + fmtBar(row.rear) + "</td>" +
-            "<td>" + fmtPsi(row.rear) + "</td>";
-          body.appendChild(tr);
-        });
-      }
-
-      document.getElementById("bikePills").addEventListener("click", function (e) {
-        var btn = e.target.closest("[data-bike]");
-        if (!btn) return;
-        state.bike = btn.getAttribute("data-bike");
-        state.width = DEFAULT_WIDTH[state.bike];
-        setPressed("bikePills", "data-bike", state.bike);
-        fillWidths();
-        render();
-      });
-
-      document.getElementById("setupPills").addEventListener("click", function (e) {
-        var btn = e.target.closest("[data-setup]");
-        if (!btn) return;
-        state.setup = btn.getAttribute("data-setup");
-        setPressed("setupPills", "data-setup", state.setup);
-        render();
-      });
-
-      document.getElementById("hookless").addEventListener("click", function () {
-        state.hookless = !state.hookless;
-        this.setAttribute("aria-pressed", state.hookless ? "true" : "false");
-        render();
-      });
-
-      widthEl.addEventListener("change", function () {
-        state.width = parseFloat(widthEl.value);
-        render();
-      });
-      surfaceEl.addEventListener("change", render);
-      riderEl.addEventListener("input", render);
-      bikeEl.addEventListener("input", render);
-
-      function bump(el, delta, min, max) {
+      function bump(el, delta, min, max, after) {
         var v = num(el, parseFloat(el.defaultValue));
         v = Math.round((v + delta) * 10) / 10;
-        el.value = String(clampWeight(v, min, max));
-        render();
+        el.value = String(clamp(v, min, max));
+        if (after) after();
       }
-      document.getElementById("riderMinus").addEventListener("click", function () { bump(riderEl, -1, 30, 180); });
-      document.getElementById("riderPlus").addEventListener("click", function () { bump(riderEl, 1, 30, 180); });
-      document.getElementById("bikeMinus").addEventListener("click", function () { bump(bikeEl, -0.5, 4, 40); });
-      document.getElementById("bikePlus").addEventListener("click", function () { bump(bikeEl, 0.5, 4, 40); });
 
-      fillWidths();
-      render();
+      /* ===================== ТИСК ===================== */
+      (function () {
+        var WIDTHS = {
+          road: [
+            { mm: 25, label: "25 мм" },
+            { mm: 28, label: "28 мм" },
+            { mm: 30, label: "30 мм" },
+            { mm: 32, label: "32 мм" },
+            { mm: 34, label: "34 мм" }
+          ],
+          gravel: [
+            { mm: 35, label: "35 мм" },
+            { mm: 38, label: "38 мм" },
+            { mm: 40, label: "40 мм" },
+            { mm: 42, label: "42 мм" },
+            { mm: 45, label: "45 мм" },
+            { mm: 50, label: "50 мм" }
+          ],
+          mtb: [
+            { mm: 52, label: '2.0" (52 мм)' },
+            { mm: 55, label: '2.2" (55 мм)' },
+            { mm: 58, label: '2.3" (58 мм)' },
+            { mm: 61, label: '2.4" (61 мм)' },
+            { mm: 64, label: '2.5" (64 мм)' }
+          ]
+        };
+        var DEFAULT_WIDTH = { road: 28, gravel: 40, mtb: 58 };
+        var BIKE = {
+          road: { front: 0.45, rear: 0.55, min: 3.2, max: 8.0 },
+          gravel: { front: 0.44, rear: 0.56, min: 1.8, max: 4.8 },
+          mtb: { front: 0.43, rear: 0.57, min: 1.25, max: 3.2 }
+        };
+        var SETUP = { tubeless: 1.00, tpu: 1.04, tube: 1.08 };
+
+        var state = { bike: "road", width: 28, setup: "tubeless", hookless: false };
+
+        var riderEl = document.getElementById("rider");
+        var bikeEl = document.getElementById("bike");
+        var widthEl = document.getElementById("width");
+        var surfaceEl = document.getElementById("surface");
+
+        function pressure(widthMm, frontLoad, rearLoad, setupMult, surfaceMult) {
+          var spec = BIKE[state.bike];
+          var rawFront = 4.95 * (frontLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
+          var rawRear = 4.95 * (rearLoad / 42) * Math.pow(28 / widthMm, 1.5) * setupMult * surfaceMult;
+          var cap = state.hookless ? Math.min(spec.max, 5.0) : spec.max;
+          var cappedFront = Math.min(rawFront, cap);
+          var cappedRear = Math.min(rawRear, cap);
+          var front = Math.max(spec.min, cappedFront);
+          var rear = Math.max(spec.min, cappedRear);
+          var hooklessHit = state.hookless && (Math.min(rawFront, spec.max) > 5.0 || Math.min(rawRear, spec.max) > 5.0);
+          return { front: front, rear: rear, hooklessHit: hooklessHit };
+        }
+
+        function fmtBar(v) { return v.toFixed(1); }
+        function fmtPsi(v) {
+          // 5.0 bar = 72.5 PSI (ETRTO); show it exactly whenever the displayed bar value is 5.0
+          if (fmtBar(v) === "5.0") return "72.5";
+          return String(Math.round(v * 14.5038));
+        }
+        function fmtKg(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+        function fillWidths() {
+          var list = WIDTHS[state.bike];
+          widthEl.innerHTML = "";
+          list.forEach(function (w) {
+            var opt = document.createElement("option");
+            opt.value = String(w.mm);
+            opt.textContent = w.label;
+            if (w.mm === state.width) opt.selected = true;
+            widthEl.appendChild(opt);
+          });
+        }
+
+        function render() {
+          var rider = clamp(num(riderEl, 80), 30, 180);
+          var bikeW = clamp(num(bikeEl, 9), 4, 40);
+          var total = rider + bikeW;
+          var spec = BIKE[state.bike];
+          var frontLoad = total * spec.front;
+          var rearLoad = total * spec.rear;
+          var setupMult = SETUP[state.setup];
+          var surfaceMult = parseFloat(surfaceEl.value);
+          var res = pressure(state.width, frontLoad, rearLoad, setupMult, surfaceMult);
+
+          document.getElementById("frontBar").textContent = fmtBar(res.front);
+          document.getElementById("rearBar").textContent = fmtBar(res.rear);
+          document.getElementById("frontPsi").textContent = fmtPsi(res.front);
+          document.getElementById("rearPsi").textContent = fmtPsi(res.rear);
+          document.getElementById("split").textContent = fmtKg(frontLoad) + " / " + fmtKg(rearLoad) + " кг";
+          document.getElementById("hooklessWarn").classList.toggle("show", res.hooklessHit);
+
+          var body = document.getElementById("cmp");
+          body.innerHTML = "";
+          WIDTHS[state.bike].forEach(function (w) {
+            var row = pressure(w.mm, frontLoad, rearLoad, setupMult, surfaceMult);
+            var tr = document.createElement("tr");
+            if (w.mm === state.width) tr.className = "current";
+            tr.innerHTML =
+              "<td>" + w.label + "</td>" +
+              "<td>" + fmtBar(row.front) + "</td>" +
+              "<td>" + fmtPsi(row.front) + "</td>" +
+              "<td>" + fmtBar(row.rear) + "</td>" +
+              "<td>" + fmtPsi(row.rear) + "</td>";
+            body.appendChild(tr);
+          });
+        }
+
+        document.getElementById("bikePills").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-bike]");
+          if (!btn) return;
+          state.bike = btn.getAttribute("data-bike");
+          state.width = DEFAULT_WIDTH[state.bike];
+          setPressed("bikePills", "data-bike", state.bike);
+          fillWidths();
+          render();
+        });
+
+        document.getElementById("setupPills").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-setup]");
+          if (!btn) return;
+          state.setup = btn.getAttribute("data-setup");
+          setPressed("setupPills", "data-setup", state.setup);
+          render();
+        });
+
+        document.getElementById("hookless").addEventListener("click", function () {
+          state.hookless = !state.hookless;
+          this.setAttribute("aria-pressed", state.hookless ? "true" : "false");
+          render();
+        });
+
+        widthEl.addEventListener("change", function () {
+          state.width = parseFloat(widthEl.value);
+          render();
+        });
+        surfaceEl.addEventListener("change", render);
+        riderEl.addEventListener("input", function () { syncWeight(riderEl); });
+        bikeEl.addEventListener("input", render);
+        onWeightChange.push(render);
+
+        document.getElementById("riderMinus").addEventListener("click", function () { bump(riderEl, -1, 30, 180); syncWeight(riderEl); });
+        document.getElementById("riderPlus").addEventListener("click", function () { bump(riderEl, 1, 30, 180); syncWeight(riderEl); });
+        document.getElementById("bikeMinus").addEventListener("click", function () { bump(bikeEl, -0.5, 4, 40, render); });
+        document.getElementById("bikePlus").addEventListener("click", function () { bump(bikeEl, 0.5, 4, 40, render); });
+
+        fillWidths();
+        render();
+      })();
+
+      /* ===================== ЗОНИ ===================== */
+      (function () {
+        var ftpEl = document.getElementById("zFtpIn");
+        var wEl = document.getElementById("zWeight");
+        var hrEl = document.getElementById("zHrIn");
+        var mode = "lthr";
+        var hrVals = { lthr: 172, max: 190 };
+
+        var POWER = [
+          { z: "Z1", name: "Активне відновлення", pct: "<55% FTP", lo: null, hi: 0.55, c: "#9aa7b8" },
+          { z: "Z2", name: "Витривалість / база", pct: "56–75% FTP", lo: 0.56, hi: 0.75, c: "#3b82f6" },
+          { z: "Z3", name: "Темпова", pct: "76–90% FTP", lo: 0.76, hi: 0.90, c: "#22c55e" },
+          { z: "Z4", name: "Поріг / FTP", pct: "91–105% FTP", lo: 0.91, hi: 1.05, c: "#eab308" },
+          { z: "Z5", name: "VO2max", pct: "106–120% FTP", lo: 1.06, hi: 1.20, c: "#f97316" },
+          { z: "Z6", name: "Анаеробна", pct: "121–150% FTP", lo: 1.21, hi: 1.50, c: "#ef4444" },
+          { z: "Z7", name: "Нейром'язова / спринт", pct: ">150% FTP", lo: 1.50, hi: null, c: "#a855f7" }
+        ];
+        var HR_LTHR = [
+          { z: "Z1", name: "Відновлення", pct: "<81%", lo: null, hi: 0.81, c: "#9aa7b8" },
+          { z: "Z2", name: "Аеробна / витривалість", pct: "81–89%", lo: 0.81, hi: 0.89, c: "#3b82f6" },
+          { z: "Z3", name: "Темпова", pct: "90–93%", lo: 0.90, hi: 0.93, c: "#22c55e" },
+          { z: "Z4", name: "Поріг", pct: "94–99%", lo: 0.94, hi: 0.99, c: "#eab308" },
+          { z: "Z5", name: "Вище порогу", pct: "100%+", lo: 1.00, hi: null, c: "#ef4444" }
+        ];
+        var HR_MAX = [
+          { z: "Z1", name: "Відновлення", pct: "50–60%", lo: 0.50, hi: 0.60, c: "#9aa7b8" },
+          { z: "Z2", name: "Аеробна / витривалість", pct: "60–70%", lo: 0.60, hi: 0.70, c: "#3b82f6" },
+          { z: "Z3", name: "Темпова", pct: "70–80%", lo: 0.70, hi: 0.80, c: "#22c55e" },
+          { z: "Z4", name: "Поріг", pct: "80–90%", lo: 0.80, hi: 0.90, c: "#eab308" },
+          { z: "Z5", name: "Максимум", pct: "90–100%", lo: 0.90, hi: 1.00, c: "#ef4444" }
+        ];
+
+        function range(base, lo, hi, openLo, openHi) {
+          var a = lo === null ? null : Math.round(base * lo);
+          var b = hi === null ? null : Math.round(base * hi);
+          if (a === null) return (openHi ? "&lt;" : "до ") + b;
+          if (b === null) return (openLo ? "&gt;" : "від ") + a;
+          return a + "–" + b;
+        }
+        function zoneCell(zn) {
+          return '<td class="zone"><span class="zdot" style="background:' + zn.c + ';color:' + zn.c + '"></span><span class="zname">' +
+            zn.z + " " + esc(zn.name) + '</span><span class="zpct">' + esc(zn.pct) + "</span></td>";
+        }
+
+        function render() {
+          var ftp = clamp(num(ftpEl, 260), 50, 600);
+          var w = clamp(num(wEl, 80), 30, 180);
+          var hr = clamp(num(hrEl, hrVals[mode]), 100, 230);
+          hrVals[mode] = hr;
+
+          document.getElementById("zFtp").textContent = String(Math.round(ftp));
+          document.getElementById("zWkg").textContent = (ftp / w).toFixed(2);
+          document.getElementById("zHr").textContent = String(Math.round(hr));
+          document.getElementById("zHrLabel").textContent = mode === "lthr" ? "Поріг пульсу" : "Макс. пульс";
+          document.getElementById("zHrSub").textContent = mode === "lthr" ? "ПАНО (LTHR)" : "Max HR";
+          document.getElementById("zHrInLabel").textContent = mode === "lthr" ? "ПАНО / LTHR (уд/хв)" : "Макс. пульс / Max HR (уд/хв)";
+
+          var pb = document.getElementById("powerZones");
+          pb.innerHTML = POWER.map(function (zn) {
+            var watts, wkg;
+            if (zn.lo === null) {
+              watts = "&lt;" + Math.round(ftp * zn.hi);
+              wkg = "&lt;" + (ftp * zn.hi / w).toFixed(2);
+            } else if (zn.hi === null) {
+              watts = "&gt;" + Math.round(ftp * zn.lo);
+              wkg = "&gt;" + (ftp * zn.lo / w).toFixed(2);
+            } else {
+              watts = Math.round(ftp * zn.lo) + "–" + Math.round(ftp * zn.hi);
+              wkg = (ftp * zn.lo / w).toFixed(2) + "–" + (ftp * zn.hi / w).toFixed(2);
+            }
+            return "<tr>" + zoneCell(zn) + "<td>" + watts + "</td><td>" + wkg + "</td></tr>";
+          }).join("");
+
+          var zones = mode === "lthr" ? HR_LTHR : HR_MAX;
+          document.getElementById("hrZonesTitle").textContent = mode === "lthr" ? "5 зон пульсу (за ПАНО, Джо Фріл)" : "5 зон пульсу (за макс. пульсом)";
+          var th2 = document.querySelector("#hrZones").closest("table").querySelectorAll("thead th")[1];
+          if (th2) th2.textContent = mode === "lthr" ? "% від порогу" : "% від макс.";
+          document.getElementById("hrZones").innerHTML = zones.map(function (zn) {
+            return "<tr>" + zoneCell(zn) + "<td>" + esc(zn.pct) + "</td><td>" + range(hr, zn.lo, zn.hi, true, true) + "</td></tr>";
+          }).join("");
+        }
+
+        document.getElementById("hrModePills").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-hrmode]");
+          if (!btn) return;
+          var next = btn.getAttribute("data-hrmode");
+          if (next === mode) return;
+          hrVals[mode] = clamp(num(hrEl, hrVals[mode]), 100, 230);
+          mode = next;
+          hrEl.value = String(hrVals[mode]);
+          setPressed("hrModePills", "data-hrmode", mode);
+          render();
+        });
+
+        ftpEl.addEventListener("input", render);
+        hrEl.addEventListener("input", render);
+        wEl.addEventListener("input", function () { syncWeight(wEl); });
+        onWeightChange.push(render);
+
+        document.getElementById("zFtpMinus").addEventListener("click", function () { bump(ftpEl, -5, 50, 600, render); });
+        document.getElementById("zFtpPlus").addEventListener("click", function () { bump(ftpEl, 5, 50, 600, render); });
+        document.getElementById("zWeightMinus").addEventListener("click", function () { bump(wEl, -1, 30, 180); syncWeight(wEl); });
+        document.getElementById("zWeightPlus").addEventListener("click", function () { bump(wEl, 1, 30, 180); syncWeight(wEl); });
+        document.getElementById("zHrMinus").addEventListener("click", function () { bump(hrEl, -1, 100, 230, render); });
+        document.getElementById("zHrPlus").addEventListener("click", function () { bump(hrEl, 1, 100, 230, render); });
+
+        render();
+      })();
+
+      /* ===================== ПЕРЕДАЧІ ===================== */
+      (function () {
+        var CASSETTES = {
+          "11-28": [11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28],
+          "11-30": [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30],
+          "11-34": [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
+          "10-33": [10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 33],
+          "10-36": [10, 11, 12, 13, 15, 17, 19, 21, 24, 28, 32, 36],
+          "11-42": [11, 13, 15, 17, 19, 21, 24, 28, 32, 37, 42],
+          "10-52": [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52]
+        };
+        var chainEl = document.getElementById("gChain");
+        var cassEl = document.getElementById("gCassette");
+        var wheelEl = document.getElementById("gWheel");
+        var cadEl = document.getElementById("gCad");
+        var cadRange = document.getElementById("gCadRange");
+
+        function speed(ratio, cad, circMm) { return cad * ratio * circMm * 60 / 1e6; }
+
+        function render(fromRange) {
+          var rings = chainEl.value.split(",").map(Number); // [big, small] or [single]
+          var cogs = CASSETTES[cassEl.value] || CASSETTES["11-34"];
+          var circ = parseFloat(wheelEl.value) || 2136;
+          var cad = clamp(Math.round(num(fromRange ? cadRange : cadEl, 90)), 60, 120);
+          if (fromRange) cadEl.value = String(cad); else cadRange.value = String(cad);
+          document.getElementById("gCadVal").textContent = cad + " об/хв";
+
+          var big = rings[0];
+          var small = rings.length > 1 ? rings[1] : null;
+          var easyRing = small !== null ? small : big;
+          var minCog = cogs[cogs.length - 1];
+          var maxCog = cogs[0];
+          var minRatio = easyRing / minCog;
+          var maxRatio = big / maxCog;
+
+          document.getElementById("gMinRatio").textContent = minRatio.toFixed(2);
+          document.getElementById("gMinGear").textContent = easyRing + " / " + minCog;
+          document.getElementById("gMinSpeed").innerHTML = fmt1(speed(minRatio, cad, circ)) + " км/год на " + cad + " об/хв<br>" +
+            fmt1(speed(minRatio, 70, circ)) + " км/год на 70 об/хв (підйом)";
+          document.getElementById("gMaxRatio").textContent = maxRatio.toFixed(2);
+          document.getElementById("gMaxGear").textContent = big + " / " + maxCog;
+          document.getElementById("gMaxSpeed").innerHTML = fmt1(speed(maxRatio, cad, circ)) + " км/год на " + cad + " об/хв<br>" +
+            fmt1(speed(maxRatio, 110, circ)) + " км/год на 110 об/хв (спринт)";
+
+          var head = document.getElementById("gHead");
+          if (small !== null) {
+            head.innerHTML = "<tr><th>Касета</th><th>Велика " + big + "T, км/год</th><th>Мала " + small + "T, км/год</th></tr>";
+          } else {
+            head.innerHTML = "<tr><th>Касета</th><th>Зірка " + big + "T, км/год</th><th>Передатне число</th></tr>";
+          }
+          document.getElementById("gBody").innerHTML = cogs.map(function (c) {
+            var rb = big / c;
+            var row = "<tr><td>" + c + "T</td><td>" + fmt1(speed(rb, cad, circ)) + (small !== null ? "<small class=\"r\">" + rb.toFixed(2) + "</small>" : "") + "</td>";
+            if (small !== null) {
+              var rs = small / c;
+              row += "<td>" + fmt1(speed(rs, cad, circ)) + "<small class=\"r\">" + rs.toFixed(2) + "</small></td>";
+            } else {
+              row += "<td>" + rb.toFixed(2) + "</td>";
+            }
+            return row + "</tr>";
+          }).join("");
+        }
+
+        [chainEl, cassEl, wheelEl].forEach(function (el) { el.addEventListener("change", function () { render(false); }); });
+        cadEl.addEventListener("input", function () { render(false); });
+        cadRange.addEventListener("input", function () { render(true); });
+        document.getElementById("gCadMinus").addEventListener("click", function () { bump(cadEl, -1, 60, 120); render(false); });
+        document.getElementById("gCadPlus").addEventListener("click", function () { bump(cadEl, 1, 60, 120); render(false); });
+        render(false);
+      })();
+
+      /* ===================== ХАРЧУВАННЯ ===================== */
+      (function () {
+        var durEl = document.getElementById("fDur");
+        var wEl = document.getElementById("fWeight");
+        var st = { intensity: "easy", weather: "mild" };
+        var INT_MULT = { easy: 0.9, tempo: 1.0, race: 1.15 };
+        var WATER_BASE = { cool: 500, mild: 650, hot: 850 };
+        var SODIUM_BASE = { cool: 400, mild: 650, hot: 950 };
+        // carbs g/h: [min, max]
+        var CARBS = {
+          short: { easy: [0, 30], tempo: [30, 30], race: [30, 45] },
+          mid: { easy: [45, 45], tempo: [60, 60], race: [75, 75] },
+          long: { easy: [60, 60], tempo: [75, 75], race: [90, 90] }
+        };
+
+        function rng(a, b, dec) {
+          var f = function (x) { return dec ? fmt1(x) : String(Math.round(x)); };
+          return a === b ? f(a) : f(a) + "–" + f(b);
+        }
+
+        function render() {
+          var dur = clamp(num(durEl, 2.5), 0.5, 12);
+          var w = clamp(num(wEl, 80), 30, 180);
+          var bucket = dur <= 1.0 ? "short" : (dur <= 2.5 ? "mid" : "long");
+          var c = CARBS[bucket][st.intensity];
+          var im = INT_MULT[st.intensity];
+          var wf = clamp(w / 75, 0.85, 1.25);
+          var water = Math.round(WATER_BASE[st.weather] * im * wf / 50) * 50;
+          var sodium = Math.round(SODIUM_BASE[st.weather] * im / 10) * 10;
+
+          var carbTotLo = c[0] * dur, carbTotHi = c[1] * dur;
+          var waterTot = water * dur;
+          var bottles = waterTot / 750;
+          var bottlesUp = Math.ceil(bottles - 1e-9);
+
+          document.getElementById("fCarbH").textContent = rng(c[0], c[1]);
+          document.getElementById("fCarbT").textContent = rng(carbTotLo, carbTotHi);
+          document.getElementById("fWaterH").textContent = String(water);
+          document.getElementById("fWaterT").textContent = fmt1(waterTot / 1000);
+          document.getElementById("fBottles").textContent = fmt1(bottles);
+          document.getElementById("fSodH").textContent = String(sodium);
+          document.getElementById("fSodT").textContent = String(Math.round(sodium * dur));
+
+          var items = [];
+          items.push('<li><span class="ico">🧴</span><span><strong>' + bottlesUp + '</strong> ' + plural(bottlesUp, "фляга", "фляги", "фляг") +
+            ' по 750 мл (потрібно ' + fmt1(waterTot / 1000) + ' л). Якщо є де поповнити воду — бери менше й доливай.</span></li>');
+          if (c[1] > 0) {
+            var gelsLo = Math.ceil(carbTotLo / 30 - 1e-9), gelsHi = Math.ceil(carbTotHi / 25 - 1e-9);
+            var gels = gelsLo === gelsHi ? String(gelsLo) : (Math.min(gelsLo, gelsHi) + "–" + Math.max(gelsLo, gelsHi));
+            items.push('<li><span class="ico">⚡</span><span>Вуглеводи: <strong>' + rng(carbTotLo, carbTotHi) + '</strong> г за заїзд — це приблизно <strong>' + gels +
+              '</strong> ' + 'енергогелів (~25–30 г вуглеводів кожен) або еквівалент у порціях вуглеводного напою, батончиках і гелях разом.</span></li>');
+          } else {
+            items.push('<li><span class="ico">⚡</span><span>На легкому короткому заїзді вуглеводи не обов\'язкові — достатньо води, якщо ти поїв до виїзду.</span></li>');
+          }
+          items.push('<li><span class="ico">🧂</span><span>Натрій: <strong>' + Math.round(sodium * dur) + '</strong> мг за заїзд (' + sodium +
+            ' мг/год) — електроліти в напої або таблетки, особливо в спеку.</span></li>');
+          if (c[1] > 60) {
+            items.push('<li><span class="ico">🧪</span><span>Понад 60 г/год: бери суміш глюкози та фруктози у співвідношенні 2:1 або 1:0.8 — так кишечник засвоює більше вуглеводів.</span></li>');
+          }
+          items.push('<li><span class="ico">⏱️</span><span>Їж і пий регулярно: ковток кожні 10–15 хв і порція вуглеводів кожні 20–30 хв, не чекай спраги чи «голодної стіни».</span></li>');
+          document.getElementById("fCheck").innerHTML = items.join("");
+        }
+
+        function plural(n, one, few, many) {
+          var n10 = n % 10, n100 = n % 100;
+          if (n10 === 1 && n100 !== 11) return one;
+          if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+          return many;
+        }
+
+        function bindPills(groupId, attr, key) {
+          document.getElementById(groupId).addEventListener("click", function (e) {
+            var btn = e.target.closest("[" + attr + "]");
+            if (!btn) return;
+            st[key] = btn.getAttribute(attr);
+            setPressed(groupId, attr, st[key]);
+            render();
+          });
+        }
+        bindPills("fIntPills", "data-int", "intensity");
+        bindPills("fWxPills", "data-wx", "weather");
+
+        durEl.addEventListener("input", render);
+        wEl.addEventListener("input", function () { syncWeight(wEl); });
+        onWeightChange.push(render);
+        document.getElementById("fDurMinus").addEventListener("click", function () { bump(durEl, -0.5, 0.5, 12, render); });
+        document.getElementById("fDurPlus").addEventListener("click", function () { bump(durEl, 0.5, 0.5, 12, render); });
+        document.getElementById("fWeightMinus").addEventListener("click", function () { bump(wEl, -1, 30, 180); syncWeight(wEl); });
+        document.getElementById("fWeightPlus").addEventListener("click", function () { bump(wEl, 1, 30, 180); syncWeight(wEl); });
+        render();
+      })();
     })();
   </script>
 </body>
